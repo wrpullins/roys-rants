@@ -7,8 +7,11 @@ import { ThemeProvider } from "./theme/useTheme.tsx";
 import { BrowserRouter } from "react-router-dom";
 import { getVisitorKey } from "./utils/visitorKey";
 
+import "quill/dist/quill.snow.css";
 import "primereact/resources/primereact.min.css";
 import { getStoredTheme } from "./theme/storedTheme.ts";
+import { DialogProvider } from "./shared/dialog/DialogProvider";
+import "./api/authInterceptor";
 
 const queryClient = new QueryClient();
 getVisitorKey();
@@ -18,11 +21,14 @@ const theme = getStoredTheme()
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <ThemeProvider initialTheme={theme}>
-      <BrowserRouter>
-        <QueryClientProvider client={queryClient}>
-          <App />
-        </QueryClientProvider>
-      </BrowserRouter>
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter>
+          <DialogProvider>
+            <App />
+          </DialogProvider>
+        </BrowserRouter>
+      </QueryClientProvider>
     </ThemeProvider>
   </StrictMode>
 );
+

@@ -53,7 +53,7 @@ const Login: FC = () => {
         <TextInput
           placeholder="Username"
           value={loginForm.fields.username.value}
-          onChange={(evt) => loginForm.fields.username.update(evt.target.value)}
+          onChange={loginForm.fields.username.update}
           invalid={!!loginForm.fields.username.error}
           disabled={isPending}
         />
@@ -62,7 +62,7 @@ const Login: FC = () => {
           type="password"
           placeholder="Password"
           value={loginForm.fields.password.value}
-          onChange={(evt) => loginForm.fields.password.update(evt.target.value)}
+          onChange={loginForm.fields.password.update}
           invalid={!!loginForm.fields.password.error}
           disabled={isPending}
         />

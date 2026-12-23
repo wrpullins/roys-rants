@@ -4,7 +4,9 @@ import type { FC } from "react";
 import { useTheme } from "../../theme/useTheme";
 import type { Theme } from "../../theme";
 
-export type TextInputProps = InputTextProps;
+export type TextInputProps = Omit<InputTextProps, "onChange"> & {
+  onChange?: (value: string | null) => void;
+};
 
 const StyledInputText = styled(InputText) <{ theme: Theme }>`
   box-sizing: border-box;
@@ -58,7 +60,7 @@ const StyledInputText = styled(InputText) <{ theme: Theme }>`
 
   &.p-invalid:focus,
   &[aria-invalid="true"]:focus {
-    box-shadow: 0 0 0 2px ${({ theme }) => `${theme.colors.error200}33`};
+    box-shadow: 0 0 0 2px ${({ theme }) => theme.colors.error200};
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -66,7 +68,7 @@ const StyledInputText = styled(InputText) <{ theme: Theme }>`
   }
 `;
 
-export const TextInput: FC<TextInputProps> = (props) => {
+export const TextInput: FC<TextInputProps> = ({ onChange, value, ...props }) => {
   const { theme } = useTheme();
-  return <StyledInputText {...props} theme={theme} />;
+  return <StyledInputText {...props} value={value ?? ""} onChange={(event) => onChange?.(event.target.value || null)} theme={theme} />;
 };

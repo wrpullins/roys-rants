@@ -1,7 +1,6 @@
 import { create } from "zustand";
 import type { User } from "../types";
 import { jwtDecode } from "jwt-decode";
-import { client } from "../api/generated/.kubb/client";
 
 type AuthState = {
   authenticated: boolean;
@@ -10,19 +9,22 @@ type AuthState = {
   setToken: (token: string) => void;
 };
 
+const signedOut = { authenticated: false, token: null, user: null };
+
+export const hasActiveSession = ({ authenticated, token, user }: AuthState) =>
+  authenticated && !!token && !!user && user.exp * 1000 > Date.now();
+
+let expiryTimer: ReturnType<typeof setTimeout>;
+
 export const useAuthStore = create<AuthState>((set) => ({
-  authenticated: false,
-  token: null,
-  user: null,
-  setToken: (token: string) => {
-    const decodedToken = jwtDecode(token) as User;
+  ...signedOut,
+  setToken: (token) => {
+    const user = jwtDecode<User>(token);
+    const remaining = user.exp * 1000 - Date.now();
+    clearTimeout(expiryTimer);
+    if (!(remaining > 0)) return set(signedOut);
 
-    client.setConfig({
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    });
-
-    set({ authenticated: true, token, user: decodedToken });
+    expiryTimer = setTimeout(() => set(signedOut), remaining);
+    set({ authenticated: true, token, user });
   },
 }));
