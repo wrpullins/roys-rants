@@ -225,29 +225,26 @@ export const useForm = <T, C = unknown>(
   );
 
   const validateForm = useCallback(() => {
-    let allValid = true;
-
-    setFields((prev) => {
-      const currentForm = Object.fromEntries(
-        Object.entries(prev).map(([k, v]) => [k, (v as FieldState<any>).value])
+    const currentForm = Object.fromEntries(
+        Object.entries(fields).map(([k, v]) => [k, (v as FieldState<any>).value])
       ) as T;
 
-      const updated = { ...prev };
-      (Object.keys(prev) as (keyof T)[]).forEach((key) => {
+      const updated = { ...fields };
+      let allValid = true;
+      (Object.keys(fields) as (keyof T)[]).forEach((key) => {
         const [isValid, error] = validateField(
           key,
-          prev[key].value,
+          fields[key].value,
           currentForm
         );
-        updated[key] = { ...prev[key], isValid, error };
+        updated[key] = { ...fields[key], isValid, error };
         if (!isValid) allValid = false;
       });
-      return updated;
-    });
+    setFields(updated);
 
     setHasValidated(true);
     return allValid;
-  }, [validateField]);
+  }, [fields, validateField]);
 
   const formContent = {} as T;
   (Object.keys(fields) as (keyof T)[]).forEach((key) => {
