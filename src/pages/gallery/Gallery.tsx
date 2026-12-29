@@ -1,5 +1,8 @@
 ﻿import styled from "@emotion/styled";
-import { useGetAllGalleryImages } from "../../api/generated/hooks/useGetAllGalleryImages";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { client } from "../../api/generated/.kubb/client";
+import { getAllGalleryImagesQueryKey, useGetAllGalleryImages } from "../../api/generated/hooks/useGetAllGalleryImages";
+import { hasActiveSession, useAuthStore } from "../../hooks/useAuthStore";
 import type { GalleryImageResponse } from "../../api/generated/types";
 import { ImageSlider } from "../../features/ImageSlider";
 import { Button } from "../../shared/Button";
@@ -18,6 +21,7 @@ const GalleryContent = styled.main`
 
 function toSlides(entries: GalleryImageResponse[]) {
   return entries.flatMap(entry => entry.id == null ? [] : [{
+    id: entry.id,
     src: new URL(`/api/gallery/${entry.id}/data`, import.meta.env.VITE_API_URL).href,
     title: entry.title || entry.fileName || "Untitled image",
     description: entry.description,
@@ -25,6 +29,21 @@ function toSlides(entries: GalleryImageResponse[]) {
 }
 
 export default function Gallery() {
+  const signedIn = useAuthStore(hasActiveSession);
+  const queryClient = useQueryClient();
+  const deletion = useMutation({
+    mutationFn: async (id: bigint) => {
+      await client({ method: "DELETE", url: `/api/gallery/${id}`, throwOnError: true });
+    },
+    onSuccess: async (_, id) => {
+      const queryKey = getAllGalleryImagesQueryKey();
+      await queryClient.cancelQueries({ queryKey });
+      queryClient.setQueryData<GalleryImageResponse[]>(queryKey, entries =>
+        entries?.filter(entry => entry.id !== id)
+      );
+      await queryClient.invalidateQueries({ queryKey });
+    },
+  });
   const { data, isPending, isError, refetch } = useGetAllGalleryImages({
     query: { select: toSlides },
   });
@@ -46,7 +65,18 @@ export default function Gallery() {
           </div>
         )}
         {data?.length === 0 && <p>No images yet.</p>}
-        {data && <ImageSlider slides={data} label="Gallery images" />}
+        {data && (
+          <ImageSlider slides={data} label="Gallery images" renderActions={slide => signedIn && (
+            <Button variant="cancel" loading={deletion.isPending} onClick={() => {
+              if (window.confirm(`Permanently delete “${slide.title}”?`) && hasActiveSession(useAuthStore.getState())) {
+                deletion.mutate(slide.id);
+              }
+            }}>
+              Delete image
+            </Button>
+          )} />
+        )}
+        {signedIn && deletion.isError && <p role="alert">Could not delete the image. Please try again.</p>}
       </GalleryContent>
     </Page>
   );
