@@ -57,7 +57,11 @@ function Photo({ slide }: { slide: Slide }) {
     : <img className="photo" src={slide.src} alt={slide.title} onError={() => setFailed(true)} />;
 }
 
-export function ImageSlider({ slides, label }: { slides: Slide[]; label: string }) {
+export function ImageSlider<T extends Slide>({ slides, label, renderActions }: {
+  slides: T[];
+  label: string;
+  renderActions?: (slide: T) => React.ReactNode;
+}) {
   const { theme } = useTheme();
   const [index, setIndex] = useState(0);
   const active = Math.min(index, slides.length - 1);
@@ -94,6 +98,7 @@ export function ImageSlider({ slides, label }: { slides: Slide[]; label: string 
         <strong>{current.title}</strong>
         {current.description && <p>{current.description}</p>}
       </footer>
+      {renderActions?.(current)}
     </Frame>
   );
 }
